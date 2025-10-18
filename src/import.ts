@@ -4,7 +4,7 @@ import { parseGtfsZip } from "./ingest_static_gtfs.js";
 import { build } from "./index.js";
 import { StopId } from "./ids.js"
 
-const zipPath = "./data.zip";
+const zipPath = "/Users/dandrust/src/rapid/local/data.zip";
 const zipData = fs.readFileSync(zipPath);
 
 const { routes, trips, stopTimes, stops } = await parseGtfsZip(zipData);
