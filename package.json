@@ -7,7 +7,11 @@
     "start": "node index2.ts",
     "lint": "eslint . --ext .ts,.tsx",
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build": "tsc -b",
+    "build:lib": "tsc -b src/lib",
+    "build:web": "tsc -b src/web",
+    "clean": "rm -rf dist"
   },
   "keywords": [],
   "author": "",
