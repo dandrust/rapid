@@ -179,7 +179,7 @@ class Engine {
    * @param {string} stopId 
    * @param {Date} datetime - date and time to check from
    * @param {number} windowMs - time window in milliseconds
-   * @returns {Map<RouteDirection, ScheduledArrival[]>} - Map of RouteDirection to array of ScheduledArrivals
+   * @returns {Map<RouteDirection, PlannedStop[]>} - Map of RouteDirection to array of PlannedStops
    */
   getUpcomingArrivalsForStopByRouteDirection(stopId, datetime, windowMs = 2 * 60 * 60 * 1000) {
     const serviceType = this.lookupServiceByDate(datetime);
@@ -210,8 +210,8 @@ class Engine {
         const tripEndMs = tripDefinition.endTime.toMilliseconds();
         
         if (tripEndMs >= fromMs && tripStartMs <= untilMs) {
-          const scheduledArrival = tripDefinition.scheduledArrivals.find((sa) => sa.stopId === stopId);
-          acc.push(scheduledArrival);
+          const plannedStop = tripDefinition.plannedStops.find((sa) => sa.stopId === stopId);
+          acc.push(plannedStop);
         }
         
         return acc;

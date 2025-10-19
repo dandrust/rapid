@@ -65,31 +65,31 @@ class TripDefinition {
   #signature;
   #stopIdSet;
 
-  // This class is a wrapper around an array of ScheduledArrival objects (derived from stop times) for a trip
+  // This class is a wrapper around an array of PlannedStop objects (derived from stop times) for a trip
   // The objects should be ordered by the caller before construction
-  constructor(scheduledArrivals) {
-    this.#orderedStopTimes = scheduledArrivals;
-    this.startTime = scheduledArrivals[0]?.arrivalTime || null;
-    this.endTime = scheduledArrivals[scheduledArrivals.length - 1]?.arrivalTime || null;
+  constructor(plannedStops) {
+    this.#orderedStopTimes = plannedStops;
+    this.startTime = plannedStops[0]?.arrivalTime || null;
+    this.endTime = plannedStops[plannedStops.length - 1]?.arrivalTime || null;
 
-    Object.freeze(scheduledArrivals);
+    Object.freeze(plannedStops);
     Object.freeze(this);
   }
 
   static fromStopTimes(stopTimes) {
-    const scheduledArrivals =
+    const plannedStops =
       this
         .#orderStopTimes(stopTimes)
-        .map((st) => ScheduledArrival.fromStopTime(st));
+        .map((st) => PlannedStop.fromStopTime(st));
 
-    return new TripDefinition(scheduledArrivals);
+    return new TripDefinition(plannedStops);
   }
 
   static #orderStopTimes(collection) {
     return collection.sort((a, b) => (Number(a.stopSequence) - Number(b.stopSequence)));
   }
 
-  get scheduledArrivals() {
+  get plannedStops() {
     return this.#orderedStopTimes;
   }
 
@@ -108,7 +108,7 @@ class TripDefinition {
   }
 
   static #computeSignature(ordered) {
-    const parts = ordered.map((st) => ScheduledArrival.keyForStopTime(st));
+    const parts = ordered.map((st) => PlannedStop.keyForStopTime(st));
     const signatureString = parts.join("|");
     return hashString(signatureString);
   }
@@ -120,7 +120,7 @@ class TripDefinition {
   }
 }
 
-class ScheduledArrival {
+class PlannedStop {
   #hash;
 
   constructor({ arrivalTime, stopId }) {
@@ -130,7 +130,7 @@ class ScheduledArrival {
   }
 
   static fromStopTime(stopTime) {
-    return new ScheduledArrival({
+    return new PlannedStop({
       arrivalTime: stopTime.arrivalTime,
       stopId: stopTime.stopId
     });
@@ -147,10 +147,10 @@ class ScheduledArrival {
 
   get key() {
     if (!this.#hash) {
-      this.#hash = ScheduledArrival.#computeKey(this.stopId, this.arrivalTime);
+      this.#hash = PlannedStop.#computeKey(this.stopId, this.arrivalTime);
     }
     return this.#hash;
   }
 }
 
-export { Schedule, TripDefinition, ScheduledArrival, RouteDirection };
+export { Schedule, TripDefinition, PlannedStop, RouteDirection };
