@@ -1,6 +1,9 @@
-import { msSinceMidnight } from "./time";
+// TODO: depedency direction is off here!
+import { Schedule, scheduleKey, TripDefinition } from "../web/models.js";
 
 class Engine {
+  #tripDefinitionsBySignature = new Map();
+
   constructor({ routes, trips, stopTimes, stops, calendarDates }) {
     // Index entities by their ids
     this.routesById = new Map(routes.map((route) => [route.id, route]));
@@ -26,6 +29,8 @@ class Engine {
     );
 
     this.tripIdsByServiceId = this.#indexTripIdsByServiceId(trips);
+
+    this.tripDefinitionsByTripId = this.buildTripDefinitionsByTripId();
 
     Object.freeze(this);
   }
@@ -87,6 +92,7 @@ class Engine {
       stopIdsByRouteId: this.stopIdsByRouteId,
       routeIdsByStopId: this.routeIdsByStopId,
       tripIdsByServiceId: this.tripIdsByServiceId,
+      tripDefinitionsBySignature: this.#tripDefinitionsBySignature,
     };
   }
 
@@ -206,6 +212,77 @@ class Engine {
     });
 
     return serviceIdMap;
+  }
+
+  /**
+   * Build a collection of schedules
+   */
+  buildSchedules(trips) {
+    // Order trips by route, direction, service
+    trips.sort((a, b) => {
+      // use scheuleKey to compare
+      const keyA = scheduleKey(a.routeId, a.directionId, a.serviceId);
+      const keyB = scheduleKey(b.routeId, b.directionId, b.serviceId);
+      if (keyA < keyB) return -1;
+      if (keyA > keyB) return 1;
+      return 0;
+    });
+
+    // iterate through trips.  
+    // Collect trips with the same scheduleKey(). 
+    // When the next trip has a different key, create a Schedule object, injecting the trips collected for that key
+    const scheduleMap = new Map();
+    let currentKey = null;
+    let currentTrips = [];
+
+    for (const trip of trips) {
+      const key = scheduleKey(trip.routeId, trip.directionId, trip.serviceId);
+
+      if (key !== currentKey) {
+        if (currentKey !== null) {
+          const sampleTrip = currentTrips[0];
+          const route = this.routesById.get(sampleTrip.routeId);
+          
+          // Create a new schedule for the previous key
+          const schedule = new Schedule(
+            route,
+            sampleTrip.directionId,
+            sampleTrip.serviceId,
+            currentTrips
+          );
+          scheduleMap.set(currentKey, schedule);
+        }
+
+        // Reset for the new key
+        currentKey = key;
+        currentTrips = [trip];
+      } else {
+        currentTrips.push(trip);
+      }
+    }
+
+    return scheduleMap;
+  }
+
+  /**
+   * Maps stop times by trip to trip definitions
+   */
+  buildTripDefinitionsByTripId() {
+    const tripDefinitionsByTripId = new Map();
+
+    for (const [tripId, stopTimes] of this.stopTimesByTripId) {
+      const signature = TripDefinition.signatureForStopTimes(stopTimes);
+
+      if (!this.#tripDefinitionsBySignature.has(signature)) {
+        const tripDefinition = TripDefinition.fromStopTimes(stopTimes);
+        this.#tripDefinitionsBySignature.set(signature, tripDefinition);
+      }
+
+      const tripDefinition = this.#tripDefinitionsBySignature.get(signature);
+      tripDefinitionsByTripId.set(tripId, tripDefinition);
+    }
+
+    return tripDefinitionsByTripId;
   }
 }
 
