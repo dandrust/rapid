@@ -1,4 +1,4 @@
-import { extractGtfsZip, parseStopData, parseTripData, parseStopTimeData, parseRouteData, parseCalendarDateData } from '../lib/static/gtfs.js';
+import { extractGtfsZip, parseStopData, parseTripData, parseStopTimeData, parseRouteData, parseCalendarDateData } from '../lib/gtfs/static.js';
 import { fetchGtfsZip } from './data_source.js';
 import { retrieveFromCache, storeInCache } from './cache.js';
 import { Engine } from '../lib/engine.js';

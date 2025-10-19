@@ -6,4 +6,8 @@ function hashString(str) {
   return (hash >>> 0).toString(36); // unsigned + base36 for compactness
 }
 
-export { hashString };
+function msSinceMidnight(h, m, s) {
+  return ((h * 60 + m) * 60 + s) * 1000;
+}
+
+export { msSinceMidnight, hashString };

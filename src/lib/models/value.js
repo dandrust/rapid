@@ -1,4 +1,4 @@
-import { hashString } from "./utils.js";
+import { hashString } from "../utils.js";
 
 class Value {
   /*

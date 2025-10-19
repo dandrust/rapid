@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import Papa from 'papaparse';
 
-import { Trip, StopTime, Route, Stop, CalendarDate } from './entities.js';
+import { Trip, StopTime, Route, Stop, CalendarDate } from '../models/gtfs.js';
 
 /**
  * Extracts stops.txt, trips.txt, stop_times.txt, and routes.txt from a static GTFS ZIP file

@@ -1,5 +1,5 @@
 // TODO: depedency direction is off here!
-import { Schedule, scheduleKey, TripDefinition } from "../web/models.js";
+import { Schedule, TripDefinition } from "./models/core.js";
 
 class Engine {
   #tripDefinitionsBySignature = new Map();
@@ -221,8 +221,8 @@ class Engine {
     // Order trips by route, direction, service
     trips.sort((a, b) => {
       // use scheuleKey to compare
-      const keyA = scheduleKey(a.routeId, a.directionId, a.serviceId);
-      const keyB = scheduleKey(b.routeId, b.directionId, b.serviceId);
+      const keyA = Schedule.scheduleKey(a.routeId, a.directionId, a.serviceId);
+      const keyB = Schedule.scheduleKey(b.routeId, b.directionId, b.serviceId);
       if (keyA < keyB) return -1;
       if (keyA > keyB) return 1;
       return 0;
@@ -236,7 +236,7 @@ class Engine {
     let currentTrips = [];
 
     for (const trip of trips) {
-      const key = scheduleKey(trip.routeId, trip.directionId, trip.serviceId);
+      const key = Schedule.scheduleKey(trip.routeId, trip.directionId, trip.serviceId);
 
       if (key !== currentKey) {
         if (currentKey !== null) {

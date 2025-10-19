@@ -1,5 +1,5 @@
-import { Value } from '../value.js';
-import { msSinceMidnight } from '../time.js';
+import { Value } from './value.js';
+import { msSinceMidnight } from '../utils.js';
 
 function coerceGtfsTime(time) {
   if (typeof time === 'string') {
