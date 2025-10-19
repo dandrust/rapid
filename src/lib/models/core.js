@@ -1,14 +1,43 @@
 import { hashString } from "../utils.js";
 import { lookupDirection, lookupServiceLabel } from "./support.js";
 
-class Schedule {
-  constructor(route, directionId, serviceId, trips) {
+class RouteDirection {
+  #stringRepresentation;
+
+  constructor(route, directionId, destination) {
     this.route = route;
     this.directionId = directionId;
-    this.serviceId = serviceId;
-
     this.direction = lookupDirection(route.id, directionId);
 
+    this.destination = destination;
+
+    Object.freeze(this);
+  }
+
+  static key(route, trip) {
+    return `${route.id}-${trip.directionId}`;
+  }
+
+  toString() {
+    if (!this.#stringRepresentation) {
+      this.#stringRepresentation = `${this.route.longName} ${this.direction}`;
+    }
+    return this.#stringRepresentation;
+  }
+
+  get label() {
+    return this.toString();
+  }
+
+  get key() {
+    return RouteDirection.key(this.route, this);
+  }
+}
+
+class Schedule {
+  constructor(routeDirection, serviceId, trips) {
+    this.routeDirection = routeDirection;
+    this.serviceId = serviceId;
     this.trips = trips;
 
     Object.freeze(this);
@@ -19,11 +48,11 @@ class Schedule {
   }
 
   get id_key() {
-    return Schedule.scheduleKey(this.route.id, this.directionId, this.serviceId);
+    return Schedule.scheduleKey(this.routeDirection.route.id, this.routeDirection.directionId, this.serviceId);
   }
 
   toString() {
-    return `${this.route.longName} ${this.direction} (${lookupServiceLabel(this.serviceId)})`;
+    return `${this.routeDirection.toString()} (${lookupServiceLabel(this.serviceId)})`;
   }
 
   get label() {
@@ -34,12 +63,14 @@ class Schedule {
 class TripDefinition {
   #orderedStopTimes;
   #signature;
+  #stopIdSet;
 
   // This class is a wrapper around an array of ScheduledArrival objects (derived from stop times) for a trip
   // The objects should be ordered by the caller before construction
   constructor(scheduledArrivals) {
     this.#orderedStopTimes = scheduledArrivals;
     this.startTime = scheduledArrivals[0]?.arrivalTime || null;
+    this.endTime = scheduledArrivals[scheduledArrivals.length - 1]?.arrivalTime || null;
 
     Object.freeze(scheduledArrivals);
     Object.freeze(this);
@@ -60,6 +91,13 @@ class TripDefinition {
 
   get scheduledArrivals() {
     return this.#orderedStopTimes;
+  }
+
+  includesStopId(stopId) {
+    if (!this.#stopIdSet) {
+      this.#stopIdSet = new Set(this.#orderedStopTimes.map((st) => st.stopId));
+    }
+    return this.#stopIdSet.has(stopId);
   }
 
   get signature() {
@@ -115,4 +153,4 @@ class ScheduledArrival {
   }
 }
 
-export { Schedule, TripDefinition, ScheduledArrival };
+export { Schedule, TripDefinition, ScheduledArrival, RouteDirection };

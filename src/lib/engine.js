@@ -1,10 +1,16 @@
 // TODO: depedency direction is off here!
-import { Schedule, TripDefinition } from "./models/core.js";
+import { Schedule, TripDefinition, RouteDirection } from "./models/core.js";
 
 class Engine {
   #tripDefinitionsBySignature = new Map();
+  #schedules; // will be Schedule[]
+  #trips; // will be Trip[]
+  #routeDirectionsByStopId = new Map();
+  #routeDirectionsByKey = new Map(); // key is `${routeId}-${directionId}`
 
   constructor({ routes, trips, stopTimes, stops, calendarDates }) {
+    this.#trips = trips;
+
     // Index entities by their ids
     this.routesById = new Map(routes.map((route) => [route.id, route]));
     this.tripsById = new Map(trips.map((trip) => [trip.id, trip]));
@@ -93,6 +99,8 @@ class Engine {
       routeIdsByStopId: this.routeIdsByStopId,
       tripIdsByServiceId: this.tripIdsByServiceId,
       tripDefinitionsBySignature: this.#tripDefinitionsBySignature,
+      trips: this.#trips,
+      routeDirectionsByKey: this.#routeDirectionsByKey,
     };
   }
 
@@ -215,7 +223,9 @@ class Engine {
   }
 
   /**
-   * Build a collection of schedules
+   * Build a collection of schedules from trips
+   * @param {Trip[]} trips 
+   * @returns {Schedule[]} - An array of Schedule objects
    */
   buildSchedules(trips) {
     // Order trips by route, direction, service
@@ -242,11 +252,19 @@ class Engine {
         if (currentKey !== null) {
           const sampleTrip = currentTrips[0];
           const route = this.routesById.get(sampleTrip.routeId);
-          
+          const routeDirectionKey = RouteDirection.key(route, sampleTrip);
+
+          if (!this.#routeDirectionsByKey.has(routeDirectionKey)) {
+            this.#routeDirectionsByKey.set(
+              routeDirectionKey,
+              new RouteDirection(route, sampleTrip.directionId, sampleTrip.headsign)
+            );
+          }
+          const routeDirection = this.#routeDirectionsByKey.get(routeDirectionKey);
+
           // Create a new schedule for the previous key
           const schedule = new Schedule(
-            route,
-            sampleTrip.directionId,
+            routeDirection,
             sampleTrip.serviceId,
             currentTrips
           );
@@ -261,7 +279,17 @@ class Engine {
       }
     }
 
-    return scheduleMap;
+    return [...scheduleMap.values()];
+  }
+
+  /**
+   * Gets all schedules
+   */
+  get schedules() {
+    if (!this.#schedules) {
+      this.#schedules = this.buildSchedules(this.#trips);
+    }
+    return this.#schedules;
   }
 
   /**
@@ -283,6 +311,36 @@ class Engine {
     }
 
     return tripDefinitionsByTripId;
+  }
+
+  lookupTripDefinitionByTripId(tripId) {
+    return this.tripDefinitionsByTripId.get(tripId);
+  }
+
+  /**
+   * Gets a distinct list of Schedule objects (unique by route, direction) by Stop id
+   * (we ignore Schedule.serviceId because we want to find the routes serving a stop across all scheduled service)
+   */
+  getRouteDirectionsByStopId(stopId) {
+    if (this.#routeDirectionsByStopId.has(stopId)) {
+      return this.#routeDirectionsByStopId.get(stopId);
+    }
+
+    const routeDirections = new Set();
+
+    for (const schedule of this.schedules) {
+      // schedules have many trips!
+      const tripDefinitions = schedule.trips.map((t) => this.lookupTripDefinitionByTripId(t.id));
+
+      if (tripDefinitions.some((td) => td.includesStopId(stopId))) 
+        routeDirections.add(schedule.routeDirection);
+    }
+
+    const rdArray = [...routeDirections];
+
+    this.#routeDirectionsByStopId.set(stopId, rdArray);
+
+    return rdArray;
   }
 }
 

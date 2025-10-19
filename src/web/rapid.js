@@ -54,6 +54,10 @@ class Rapid {
     return this.#engine.getStop(stopId);
   }
 
+  getRouteDirectionsForStop(stopId) {
+    return this.#engine.getRouteDirectionsByStopId(stopId);
+  }
+
   getUpcomingTripsForStop(stopId) {
     // I should move this logic into a presentation service, but for now it's ok here
     const upcomingStopTimesData = this.#engine.getUpcomingStopTimesForStop(stopId, "20251017", 36000000, 2 * 60 * 60 * 1000); // 2 hour window
