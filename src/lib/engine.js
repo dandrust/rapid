@@ -4,11 +4,11 @@ import { msSinceMidnight } from "./utils.js";
 
 class GtfsStaticData {
   #routesIdxById;
-  // #tripsIdxById;
+  #tripsIdxById;
   // #stopTimesIdxByTripId;
   // #stopTimesIdxByStopId;
-  // #stopsIdxById;
-  // #calendarDatesIdxByDate;
+  #stopsIdxById;
+  #calendarDatesIdxByDate;
 
   constructor({ routes, trips, stopTimes, stops, calendarDates }) {
     this.routes = routes;
@@ -27,9 +27,39 @@ class GtfsStaticData {
     return this.#routesIdxById.get(routeId);
   }
 
+  #indexTripsById() {
+    this.#tripsIdxById = new Map(this.trips.map((t) => [t.id, t]));
+  }
+
+  lookupTripById(tripId) {
+    if (!this.#tripsIdxById) this.#indexTripsById();
+    return this.#tripsIdxById.get(tripId);
+  }
+
+  #indexStopsById() {
+    this.#stopsIdxById = new Map(this.stops.map((s) => [s.id, s]));
+  }
+
+  lookupStopById(stopId) {
+    if (!this.#stopsIdxById) this.#indexStopsById();
+    return this.#stopsIdxById.get(stopId);
+  }
+
+  #indexCalendarDatesByDate() {
+    this.#calendarDatesIdxByDate = new Map(this.calendarDates.map((cd) => [cd.date.date, cd]));
+  }
+
+  lookupCalendarDateByDate(date) {
+    if (!this.#calendarDatesIdxByDate) this.#indexCalendarDatesByDate();
+    return this.#calendarDatesIdxByDate.get(date);
+  }
+
   get debug() {
     return {
-      routesById: this.#routesIdxById
+      routesById: this.#routesIdxById,
+      tripsById: this.#tripsIdxById,
+      stopsById: this.#stopsIdxById,
+      calendarDatesByDate: this.#calendarDatesIdxByDate
     };
   }
 }
@@ -54,9 +84,9 @@ class Engine {
 
     // Index entities by their ids
     // this.routesById = new Map(routes.map((route) => [route.id, route]));
-    this.tripsById = new Map(trips.map((trip) => [trip.id, trip]));
-    this.stopsById = new Map(stops.map((stop) => [stop.id, stop]));
-    this.calendarDatesByDate = new Map(calendarDates.map((date) => [date.date.date, date]));
+    // this.tripsById = new Map(trips.map((trip) => [trip.id, trip]));
+    // this.stopsById = new Map(stops.map((stop) => [stop.id, stop]));
+    // this.calendarDatesByDate = new Map(calendarDates.map((date) => [date.date.date, date]));
 
     // Index stop times by tripId and stopId
     const { byTripId, byStopId } = this.#indexStopTimes(stopTimes);
@@ -88,7 +118,7 @@ class Engine {
   }
 
   getStop(stopId) {
-    return this.stopsById.get(stopId);
+    return this.gtfsStatic.lookupStopById(stopId);
   }
 
   /**
@@ -100,7 +130,7 @@ class Engine {
    * @returns {Array} - An array of objects each containing stopTime, trip, and route information. 
    */
   getUpcomingStopTimesForStop(stopId, date, timeMs, windowMs = 2 * 60 * 60 * 1000) {
-    const calendarDate = this.calendarDatesByDate.get(date);
+    const calendarDate = this.gtfsStatic.lookupCalendarDateByDate(date);
 
     const stopTimes = this.stopTimesByStopId.get(stopId) || [];
     // const now = new Date();
@@ -109,7 +139,7 @@ class Engine {
 
     return stopTimes
       .filter(st => { // filter for trips being serviced on this date
-        const trip = this.tripsById.get(st.tripId);
+        const trip = this.gtfsStatic.lookupTripById(st.tripId);
         return trip.serviceId === calendarDate.serviceId;
       })
       .filter(st => { // filter for stop times within the time window
@@ -117,7 +147,7 @@ class Engine {
         return stMs > timeMs && stMs <= untilMs;
       })
       .map(st => {
-        const trip = this.tripsById.get(st.tripId);
+        const trip = this.gtfsStatic.lookupTripById(st.tripId);
         const route = this.gtfsStatic.lookupRouteById(trip.routeId);
 
         return {
@@ -131,8 +161,8 @@ class Engine {
   get debug() {
     return {
       // routesById: this.routesById,
-      tripsById: this.tripsById,
-      stopsById: this.stopsById,
+      // tripsById: this.tripsById,
+      // stopsById: this.stopsById,
       stopTimesByTripId: this.stopTimesByTripId,
       stopTimesByStopId: this.stopTimesByStopId,
       tripIdsByRouteId: this.tripIdsByRouteId,
@@ -464,7 +494,7 @@ class Engine {
     const dd = date.getDate().toString().padStart(2, '0');
     const dateKey = `${yyyy}${mm}${dd}`;
 
-    const calendarDate = this.calendarDatesByDate.get(dateKey);
+    const calendarDate = this.gtfsStatic.lookupCalendarDateByDate(dateKey);
     return calendarDate ? calendarDate.serviceId : null;
   }
 }
