@@ -123,31 +123,33 @@ class TripDefinition {
 class PlannedStop {
   #hash;
 
-  constructor({ arrivalTime, stopId }) {
+  constructor({ arrivalTime, stopId, stopSequence }) {
     this.arrivalTime = arrivalTime;
     this.stopId = stopId;
+    this.stopSequence = stopSequence;
     Object.freeze(this);
   }
 
   static fromStopTime(stopTime) {
     return new PlannedStop({
       arrivalTime: stopTime.arrivalTime,
-      stopId: stopTime.stopId
+      stopId: stopTime.stopId,
+      stopSequence: stopTime.stopSequence
     });
   }
 
   static keyForStopTime(stopTime) {
-    return this.#computeKey(stopTime.stopId, stopTime.arrivalTime);
+    return this.#computeKey(stopTime.stopId, stopTime.arrivalTime, stopTime.stopSequence);
   }
 
-  static #computeKey(stopId, arrivalTime) {
-    const string = `${stopId}-${arrivalTime.toString()}`;
+  static #computeKey(stopId, arrivalTime, stopSequence) {
+    const string = `${stopId}-${arrivalTime.toString()}-${stopSequence}`;
     return hashString(string);
   }
 
   get key() {
     if (!this.#hash) {
-      this.#hash = PlannedStop.#computeKey(this.stopId, this.arrivalTime);
+      this.#hash = PlannedStop.#computeKey(this.stopId, this.arrivalTime, this.stopSequence);
     }
     return this.#hash;
   }
