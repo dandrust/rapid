@@ -389,24 +389,20 @@ class Engine {
 
     for (const schedule of schedules) {
       const routeDirection = schedule.routeDirection;
-      // schedules have many trips! Get the trips, filter
-      console.log("sanity check");
       const arrivals = schedule.trips.reduce((acc, t) => {
+
         const tripDefinition = this.lookupTripDefinitionByTripId(t.id);
-        console.log(tripDefinition);
+
         const tripStartMs = tripDefinition.startTime.toMilliseconds();
         const tripEndMs = tripDefinition.endTime.toMilliseconds();
-        console.log(`Trip ${t.id} starts at ${tripStartMs}, ends at ${tripEndMs}`);
-        if (tripStartMs <= fromMs && tripEndMs >= untilMs) {
-          // now find the scheduled arrival for the stopId
+        
+        if (tripEndMs >= fromMs && tripStartMs <= untilMs) {
           const scheduledArrival = tripDefinition.scheduledArrivals.find((sa) => sa.stopId === stopId);
           acc.push(scheduledArrival);
-          console.log(acc);
         }
+        
         return acc;
       }, []);
-
-      console.log(arrivals);
 
       // This assumes that there will only be one schedule per routeDirection per service type
       // That's not a guarantee (24/7 service with a search window that spans midnight)

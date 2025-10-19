@@ -59,47 +59,10 @@ class Rapid {
   }
 
   getUpcomingTripsForStop(stopId) {
-    // I should move this logic into a presentation service, but for now it's ok here
-    const upcomingStopTimesData = this.#engine.getUpcomingStopTimesForStop(stopId, "20251017", 36000000, 2 * 60 * 60 * 1000); // 2 hour window
+    const now = new Date();
+    const twoHours = 2 * 60 * 60 * 1000;
 
-    let directionalRouteLookup = new Map();
-    let grouped = new Map();
-
-    upcomingStopTimesData
-      .sort((a, b) => a.stopTime.departureTime.toMilliseconds() - b.stopTime.departureTime.toMilliseconds())
-      .forEach(stopTimeData => {
-
-        // This could potentionally be something that the Rapid class holds so that we
-        // only have to compute/create once!
-        const directionalRouteKey = `${stopTimeData.route.id}-${stopTimeData.trip.directionId}`;
-        // const directionalRouteKey = { 
-        //   routeId: stopTimeData.route.id,
-        //   direction: stopTimeData.trip.directionId
-        // };
-
-        if (!directionalRouteLookup.has(directionalRouteKey)) {
-          const directionalRoute = new DirectionalRoute(
-            stopTimeData.route, 
-            stopTimeData.trip
-          );
-          directionalRouteLookup.set(directionalRouteKey, directionalRoute);
-        }
-
-        const directionalRoute = directionalRouteLookup.get(directionalRouteKey);
-
-        if (!grouped.has(directionalRoute)) {
-          grouped.set(directionalRoute, []);
-        }
-
-        const scheduledStop = new ScheduledStop(
-          stopTimeData.stopTime,
-          stopTimeData.trip
-        );
-
-        grouped.get(directionalRoute).push(scheduledStop);
-      });
-
-    return grouped;
+    return this.#engine.getUpcomingArrivalsForStopByRouteDirection(stopId, now, twoHours);
   }
 
   // for debugging

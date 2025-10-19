@@ -91,7 +91,7 @@ class GtfsTime extends Value {
     this.time = v;
   }
 
-  get toMilliseconds() {
+  toMilliseconds() {
     const [h, m, s] = this.time.split(':').map(Number);
     return msSinceMidnight(h, m, s);
   }
