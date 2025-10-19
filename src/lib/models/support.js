@@ -97,11 +97,18 @@ const DIRECTION_LOOKUP = {
   },
 };
 
+const ServiceType = {
+  WEEKDAY: 14,
+  FRIDAY: 13,
+  SATURDAY: 3,
+  SUNDAY: 4,
+};
+
 const SERVICE_LOOKUP = {
-  14: "Weekday",
-  13: "Friday",
-  3: "Saturday",
-  4: "Sunday",
+  [ServiceType.WEEKDAY]: "Weekday",
+  [ServiceType.FRIDAY]: "Friday",
+  [ServiceType.SATURDAY]: "Saturday",
+  [ServiceType.SUNDAY]: "Sunday",
 }
 
 function lookupServiceLabel(serviceId) {
@@ -116,4 +123,4 @@ function lookupDirection(routeId, directionId) {
   return null;
 }
 
-export { lookupDirection, lookupServiceLabel };
+export { lookupDirection, lookupServiceLabel, ServiceType };

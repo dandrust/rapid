@@ -66,7 +66,7 @@ class Rapid {
     let grouped = new Map();
 
     upcomingStopTimesData
-      .sort((a, b) => a.stopTime.departureTime.toMilliseconds - b.stopTime.departureTime.toMilliseconds)
+      .sort((a, b) => a.stopTime.departureTime.toMilliseconds() - b.stopTime.departureTime.toMilliseconds())
       .forEach(stopTimeData => {
 
         // This could potentionally be something that the Rapid class holds so that we

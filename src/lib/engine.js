@@ -1,5 +1,7 @@
 // TODO: depedency direction is off here!
 import { Schedule, TripDefinition, RouteDirection } from "./models/core.js";
+import { ServiceType } from "./models/support.js";
+import { msSinceMidnight } from "./utils.js";
 
 class Engine {
   #tripDefinitionsBySignature = new Map();
@@ -72,7 +74,7 @@ class Engine {
         return trip.serviceId === calendarDate.serviceId;
       })
       .filter(st => { // filter for stop times within the time window
-        const stMs = st.departureTime.toMilliseconds;
+        const stMs = st.departureTime.toMilliseconds();
         return stMs > timeMs && stMs <= untilMs;
       })
       .map(st => {
@@ -341,6 +343,94 @@ class Engine {
     this.#routeDirectionsByStopId.set(stopId, rdArray);
 
     return rdArray;
+  }
+
+  /**
+   * Gets all schedules for a given stop ID
+   * @param {string} stopId 
+   * @returns {Schedule[]} Array of schedules
+   */
+  getSchedulesByStopId(stopId) {
+    // TODO: cache this
+    const schedules = this.schedules.filter((schedule) => {
+      const tripDefinitions = schedule.trips.map((t) => this.lookupTripDefinitionByTripId(t.id));
+
+      return tripDefinitions.some((td) => td.includesStopId(stopId));
+    });
+
+    return schedules;
+  }
+
+  /**
+   * Get upcoming scheduled arrivals for a stop
+   * @param {string} stopId 
+   * @param {Date} datetime - date and time to check from
+   * @param {number} windowMs - time window in milliseconds
+   * @returns {Map<RouteDirection, ScheduledArrival[]>} - Map of RouteDirection to array of ScheduledArrivals
+   */
+  getUpcomingArrivalsForStopByRouteDirection(stopId, datetime, windowMs = 2 * 60 * 60 * 1000) {
+    const serviceType = this.lookupServiceByDate(datetime);
+
+    const schedules = this
+      .getSchedulesByStopId(stopId)
+      .filter((schedule) => schedule.serviceId === serviceType);
+
+    // now we need to two things.  For each schedule we need to load the trip definition
+    // and filter for only those trips whose definition starts at or before the datetime and ends after the window.
+    // This should be in a map keyed by RouteDirection
+    const arrivalsByRouteDirection = new Map();
+
+    const fromMs = msSinceMidnight(
+      datetime.getHours(),
+      datetime.getMinutes(),
+      datetime.getSeconds()
+    );
+    const untilMs = fromMs + windowMs;
+
+    for (const schedule of schedules) {
+      const routeDirection = schedule.routeDirection;
+      // schedules have many trips! Get the trips, filter
+      console.log("sanity check");
+      const arrivals = schedule.trips.reduce((acc, t) => {
+        const tripDefinition = this.lookupTripDefinitionByTripId(t.id);
+        console.log(tripDefinition);
+        const tripStartMs = tripDefinition.startTime.toMilliseconds();
+        const tripEndMs = tripDefinition.endTime.toMilliseconds();
+        console.log(`Trip ${t.id} starts at ${tripStartMs}, ends at ${tripEndMs}`);
+        if (tripStartMs <= fromMs && tripEndMs >= untilMs) {
+          // now find the scheduled arrival for the stopId
+          const scheduledArrival = tripDefinition.scheduledArrivals.find((sa) => sa.stopId === stopId);
+          acc.push(scheduledArrival);
+          console.log(acc);
+        }
+        return acc;
+      }, []);
+
+      console.log(arrivals);
+
+      // This assumes that there will only be one schedule per routeDirection per service type
+      // That's not a guarantee (24/7 service with a search window that spans midnight)
+      // But it's unlikely to be a problem for now
+      arrivalsByRouteDirection.set(routeDirection, arrivals);
+    }
+
+    return arrivalsByRouteDirection;
+  }
+
+  /**
+   * Looks up the service ID for a given date
+   * @param {Date} date 
+   * @returns {ServiceType} service type
+   */
+  lookupServiceByDate(date) {
+    // convert the date to a YYYYMMDD string
+    const yyyy = date.getFullYear().toString().padStart(4, '0');
+    const mm = (date.getMonth() + 1).toString().padStart(2, '0');
+    const dd = date.getDate().toString().padStart(2, '0');
+    const dateKey = `${yyyy}${mm}${dd}`;
+
+    const calendarDate = this.calendarDatesByDate.get(dateKey);
+    return calendarDate ? calendarDate.serviceId : null;
   }
 }
 
