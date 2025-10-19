@@ -25,6 +25,8 @@ class Engine {
       this.stopTimesByTripId
     );
 
+    this.tripIdsByServiceId = this.#indexTripIdsByServiceId(trips);
+
     Object.freeze(this);
   }
 
@@ -84,6 +86,7 @@ class Engine {
       tripIdsByRouteId: this.tripIdsByRouteId,
       stopIdsByRouteId: this.stopIdsByRouteId,
       routeIdsByStopId: this.routeIdsByStopId,
+      tripIdsByServiceId: this.tripIdsByServiceId,
     };
   }
 
@@ -184,6 +187,25 @@ class Engine {
     });
 
     return stopRoutesMap;
+  }
+
+  /**
+   * Index trips by their service ids.
+   * @param {Array} trips
+   * @returns {Map<string, string[]>} - A map of serviceId to array of tripIds
+   */
+  #indexTripIdsByServiceId(trips) {
+    const serviceIdMap = new Map();
+
+    trips.forEach((trip) => {
+      const serviceId = trip.serviceId;
+      if (!serviceIdMap.has(serviceId)) {
+        serviceIdMap.set(serviceId, []);
+      }
+      serviceIdMap.get(serviceId).push(trip.id);
+    });
+
+    return serviceIdMap;
   }
 }
 
