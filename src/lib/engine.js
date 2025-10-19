@@ -1,7 +1,38 @@
 // TODO: depedency direction is off here!
 import { Schedule, TripDefinition, RouteDirection } from "./models/core.js";
-import { ServiceType } from "./models/support.js";
 import { msSinceMidnight } from "./utils.js";
+
+class GtfsStaticData {
+  #routesIdxById;
+  // #tripsIdxById;
+  // #stopTimesIdxByTripId;
+  // #stopTimesIdxByStopId;
+  // #stopsIdxById;
+  // #calendarDatesIdxByDate;
+
+  constructor({ routes, trips, stopTimes, stops, calendarDates }) {
+    this.routes = routes;
+    this.trips = trips;
+    this.stopTimes = stopTimes;
+    this.stops = stops;
+    this.calendarDates = calendarDates;
+  }
+
+  #indexRoutesById() {
+    this.#routesIdxById = new Map(this.routes.map((r) => [r.id, r]));
+  }
+  
+  lookupRouteById(routeId) {
+    if (!this.#routesIdxById) this.#indexRoutesById();
+    return this.#routesIdxById.get(routeId);
+  }
+
+  get debug() {
+    return {
+      routesById: this.#routesIdxById
+    };
+  }
+}
 
 class Engine {
   #tripDefinitionsBySignature = new Map();
@@ -13,8 +44,16 @@ class Engine {
   constructor({ routes, trips, stopTimes, stops, calendarDates }) {
     this.#trips = trips;
 
+    this.gtfsStatic = new GtfsStaticData({
+      routes,
+      trips,
+      stopTimes,
+      stops,
+      calendarDates,
+    });
+
     // Index entities by their ids
-    this.routesById = new Map(routes.map((route) => [route.id, route]));
+    // this.routesById = new Map(routes.map((route) => [route.id, route]));
     this.tripsById = new Map(trips.map((trip) => [trip.id, trip]));
     this.stopsById = new Map(stops.map((stop) => [stop.id, stop]));
     this.calendarDatesByDate = new Map(calendarDates.map((date) => [date.date.date, date]));
@@ -45,7 +84,7 @@ class Engine {
 
   getRoutesForStop(stopId) {
     const routeIds = this.routeIdsByStopId.get(stopId) || new Set();
-    return Array.from(routeIds).map((routeId) => this.routesById.get(routeId));
+    return Array.from(routeIds).map((routeId) => this.gtfsStatic.lookupRouteById(routeId));
   }
 
   getStop(stopId) {
@@ -79,7 +118,7 @@ class Engine {
       })
       .map(st => {
         const trip = this.tripsById.get(st.tripId);
-        const route = this.routesById.get(trip.routeId);
+        const route = this.gtfsStatic.lookupRouteById(trip.routeId);
 
         return {
           stopTime: st,
@@ -91,7 +130,7 @@ class Engine {
 
   get debug() {
     return {
-      routesById: this.routesById,
+      // routesById: this.routesById,
       tripsById: this.tripsById,
       stopsById: this.stopsById,
       stopTimesByTripId: this.stopTimesByTripId,
@@ -253,7 +292,7 @@ class Engine {
       if (key !== currentKey) {
         if (currentKey !== null) {
           const sampleTrip = currentTrips[0];
-          const route = this.routesById.get(sampleTrip.routeId);
+          const route = this.gtfsStatic.lookupRouteById(sampleTrip.routeId);
           const routeDirectionKey = RouteDirection.key(route, sampleTrip);
 
           if (!this.#routeDirectionsByKey.has(routeDirectionKey)) {
