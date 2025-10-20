@@ -1,7 +1,8 @@
 // TODO: depedency direction is off here!
-import { Schedule, TripDefinition, RouteDirection } from "./models/core.js";
+import { Schedule, TripDefinition, RouteDirection, PlannedTripStop } from "./models/core.js";
 import { msSinceMidnight } from "./utils.js";
 import { GtfsStaticData } from "./gtfs_static_data.js";
+import { GtfsRealtimeData } from "./gtfs_realtime_data.js";
 
 /**
  * The Engine class is responsible for transforming GTFS data and providing access to schedules, stops, and arrivals
@@ -14,10 +15,24 @@ class Engine {
   #routeDirectionsByStopId = new Map();
   #routeDirectionsByKey = new Map(); // key is `${routeId}-${directionId}`
 
-  constructor({ routes, trips, stopTimes, stops, calendarDates }) {
+  gtfsRealtime;
+
+  constructor({ routes, trips, stopTimes, stops, calendarDates, tripUpdateFeed = null }) {
     this.gtfsStatic = new GtfsStaticData({ routes, trips, stopTimes, stops, calendarDates });
+    this.refreshRealtimeFeed(tripUpdateFeed);
 
     Object.freeze(this);
+  }
+
+  refreshRealtimeFeed(tripUpdateFeed) {
+    if (!tripUpdateFeed) return;
+
+    // Hot swap the realtime feed
+    this.gtfsRealtime = new GtfsRealtimeData({ tripUpdateFeed });
+  }
+
+  get realtimeAvailable() {
+    return !!this.gtfsRealtime;
   }
 
   getStop(stopId) {
@@ -211,7 +226,9 @@ class Engine {
         
         if (tripEndMs >= fromMs && tripStartMs <= untilMs) {
           const plannedStop = tripDefinition.plannedStops.find((sa) => sa.stopId === stopId);
-          acc.push(plannedStop);
+          if (plannedStop) {
+            acc.push(new PlannedTripStop(plannedStop, t.id));
+          }
         }
         
         return acc;

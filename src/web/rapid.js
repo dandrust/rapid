@@ -1,9 +1,8 @@
 import { extractGtfsZip, parseStopData, parseTripData, parseStopTimeData, parseRouteData, parseCalendarDateData } from '../lib/gtfs/static.js';
-import { fetchGtfsZip } from './data_source.js';
+import { fetchStaticGtfsZip, fetchRtGtfsTripUpdatePb } from './data_sources.js';
 import { retrieveFromCache, storeInCache } from './cache.js';
 import { Engine } from '../lib/engine.js';
-// import GtfsRealtimeBindings from "gtfs-realtime-bindings";
-import { DirectionalRoute, ScheduledStop } from './models.js';
+import GtfsRealtimeBindings from "gtfs-realtime-bindings";
 
 /**
  * Fetch stops.txt, trips.txt, stop_times.txt, routes.txt
@@ -11,19 +10,28 @@ import { DirectionalRoute, ScheduledStop } from './models.js';
  */
 async function fetchStaticGtfsFiles() {
   const cached = await retrieveFromCache();
-  if (cached) {
-    console.log("Cache hit: Using cached GTFS files");
-    return cached;
-  }
+  if (cached) return cached;
 
-  console.log("Cache miss: Fetching and caching GTFS files");
-  const zipData = await fetchGtfsZip("http://connect.ridetherapid.org/InfoPoint/gtfs-zip.ashx");
+  const zipData = await fetchStaticGtfsZip();
   const file_contents = await extractGtfsZip(zipData);
 
-  console.log("Caching GTFS files");
   await storeInCache(file_contents);
 
   return file_contents;
+}
+
+/**
+ * Fetch realtime GTFS trip updates
+ */
+async function fetchRealtimeGtfsTripUpdatesFeed() {
+  const buffer = await fetchRtGtfsTripUpdatePb()
+
+  // TODO: Move this to /src/lib/realtime
+  const feed = GtfsRealtimeBindings.transit_realtime.FeedMessage.decode(
+    new Uint8Array(buffer)
+  );
+
+  return feed;
 }
 
 class Rapid {
@@ -43,7 +51,10 @@ class Rapid {
     const routes = parseRouteData(file_contents['routes.txt']);
     const calendarDates = parseCalendarDateData(file_contents['calendar_dates.txt']);
 
-    this.#engine = new Engine({ routes, trips, stopTimes, stops, calendarDates });
+    const rtTripUpdateFeed = await fetchRealtimeGtfsTripUpdatesFeed();
+    console.log(rtTripUpdateFeed);
+
+    this.#engine = new Engine({ routes, trips, stopTimes, stops, calendarDates, tripUpdateFeed: rtTripUpdateFeed });
   }
 
   getRoutesForStop(stopId) {
@@ -59,7 +70,8 @@ class Rapid {
   }
 
   getUpcomingTripsForStop(stopId) {
-    const now = new Date();
+    // const now = new Date();
+    const now = new Date(2025, 9, 16, 8, 0, 0); // Oct 16, 2025 08:00:00 AM
     const twoHours = 2 * 60 * 60 * 1000;
 
     return this.#engine.getUpcomingArrivalsForStopByRouteDirection(stopId, now, twoHours);

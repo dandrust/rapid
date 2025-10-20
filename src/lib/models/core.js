@@ -155,4 +155,13 @@ class PlannedStop {
   }
 }
 
-export { Schedule, TripDefinition, PlannedStop, RouteDirection };
+class PlannedTripStop {
+  constructor(plannedStop, tripId) {
+    this.plannedStop = plannedStop;
+    this.tripId = tripId;
+
+    Object.freeze(this);
+  }
+}
+
+export { Schedule, TripDefinition, PlannedStop, RouteDirection, PlannedTripStop };
