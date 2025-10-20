@@ -111,6 +111,13 @@ const SERVICE_LOOKUP = {
   [ServiceType.SUNDAY]: "Sunday",
 }
 
+const Timeliness = {
+    EARLY: "early",
+    ON_TIME: "on_time",
+    LATE: "late",
+    UNKNOWN: "unknown"
+};
+
 function lookupServiceLabel(serviceId) {
   return SERVICE_LOOKUP[Number(serviceId)] || "Unknown";
 }
@@ -123,4 +130,4 @@ function lookupDirection(routeId, directionId) {
   return null;
 }
 
-export { lookupDirection, lookupServiceLabel, ServiceType };
+export { lookupDirection, lookupServiceLabel, ServiceType, Timeliness };

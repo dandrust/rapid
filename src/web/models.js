@@ -1,48 +1,31 @@
-const TIMELINESS = {
-    EARLY: {
+import { Timeliness } from "../lib/models/support";
+
+const TIMELINESS_LOOKUP = {
+    [Timeliness.EARLY]: {
       label: 'Early',
       className: 'timeliness-early',
     },
-    ON_TIME: {
+    [Timeliness.ON_TIME]: {
       label: 'On time',
       className: 'timeliness-on-time',
     },
-    LATE: {
+    [Timeliness.LATE]: {
       label: 'Late',
       className: 'timeliness-late',
     },
-    UNKNOWN: {
+    [Timeliness.UNKNOWN]: {
       label: 'Unknown',
       className: 'timeliness-unknown'
     }
 };
 
-/**
- * This is a view model representing the arrival of a bus at a stop.  It includes both the 
- * planned and anticipated arrival times, as well as any delay.  If realtime data is not
- * available, the anticipated arrival time and delay may be null.
- * 
- * The model also provides presentation-oriented getters to format the arrival times as strings.
- */
-class Arrival {
-  tripId;                 // string
-  stopId;                 // string
-  plannedArrivalTime;     // Date
-  anticipatedArrivalTime; // Date | null
-  delayInSeconds;         // number | null
-  #hasRealtimeData;       // boolean
+class ArrivalPresentation {
+  #hasRealtimeData = false;
 
-  constructor(plannedTripStop, arrivalUpdate) {
-    this.tripId = plannedTripStop.tripId;
-    this.stopId = plannedTripStop.stopId;
-
-    this.plannedArrivalTime = this.#dateFromMsSinceMidnight(plannedTripStop.plannedArrivalTime.toMilliseconds());
+  constructor(arrival, realtimeDataAvailable = false) {
+    this.arrival = arrival;
 
     this.#hasRealtimeData = arrivalUpdate != null;
-    if (this.#hasRealtimeData) {
-      this.anticipatedArrivalTime = arrivalUpdate.arrivalTime;
-      this.delayInSeconds = arrivalUpdate.arrivalDelay;
-    }
   }
 
   /**
@@ -50,7 +33,7 @@ class Arrival {
    * @returns {string}
    */
   get arrivalTimeLabel() {
-    const arrivalTime = this.#hasRealtimeData ? this.anticipatedArrivalTime : this.plannedArrivalTime;
+    const arrivalTime = this.#hasRealtimeData ? this.arrival.anticipatedArrivalTime : this.arrival.plannedArrivalTime;
     const now = new Date();
     const diffMs = arrivalTime - now;
     const diffMinutes = Math.round(diffMs / 60000);
@@ -70,50 +53,17 @@ class Arrival {
    * @returns {string}
    */
   get timelinessLabel() {
-    const t = this.#timeliness;
+    const t = this.arrival.timeliness;
 
-    if (t == TIMELINESS.EARLY || t == TIMELINESS.LATE) {
-      return `${t.label} (${Math.abs(this.delayInSeconds / 60)} min)`;
+    if (t == Timeliness.EARLY || t == Timeliness.LATE) {
+      return `${t.label} (${Math.abs(this.arrival.delayInSeconds / 60)} min)`;
     }
     
     return t.label;
   }
 
   get timelinessClass() {
-    return this.#timeliness.className;
-  }
-
-  get #timeliness() {
-    if (!this.#hasRealtimeData) return TIMELINESS.UNKNOWN;
-    if (this.delayInSeconds < 0) return TIMELINESS.EARLY;
-    if (this.delayInSeconds === 0) return TIMELINESS.ON_TIME;
-    if (this.delayInSeconds <= 300) return TIMELINESS.LATE;
-    return TIMELINESS.UNKNOWN;
-  }
-
-  /**
-   * Convert milliseconds since midnight to a native Date object for today
-   * @param {number} msSinceMidnight - milliseconds since midnight
-   * @returns {Date}
-   */
-  #dateFromMsSinceMidnight(msSinceMidnight) {
-    const now = new Date();
-    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-    date.setHours(0, 0, 0, 0); // ensure we start at midnight
-    date.setTime(date.getTime() + msSinceMidnight);
-
-    return date;
-  }
-
-  /**
-   * Convert seconds since the Unix epoch to a native JS Date
-   * @param {number} secondsSinceEpoch - seconds since 1970-01-01T00:00:00Z
-   * @returns {Date}
-   */
-  // TODO: use this elsewhere!
-  #dateFromSecondsSinceEpoch(secondsSinceEpoch) {
-    return new Date(secondsSinceEpoch * 1000);
+    return TIMELINESS_LOOKUP[this.arrival.timeliness].className;
   }
 
   /**
@@ -135,4 +85,4 @@ class Arrival {
 }
 
 
-export { Arrival };
+export { ArrivalPresentation };

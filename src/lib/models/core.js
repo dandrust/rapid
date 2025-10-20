@@ -1,5 +1,5 @@
 import { hashString } from "../utils.js";
-import { lookupDirection, lookupServiceLabel } from "./support.js";
+import { lookupDirection, lookupServiceLabel, Timeliness } from "./support.js";
 
 class RouteDirection {
   #stringRepresentation;
@@ -164,4 +164,47 @@ class PlannedTripStop {
   }
 }
 
-export { Schedule, TripDefinition, PlannedStop, RouteDirection, PlannedTripStop };
+class Arrival {
+  tripId;                 // string
+  stopId;                 // string
+  plannedArrivalTime;     // Date
+  anticipatedArrivalTime; // Date | null
+  delayInSeconds;         // number | null
+  #hasRealtimeData;       // boolean
+
+  constructor(date, plannedTripStop, arrivalUpdate) {
+    this.tripId = plannedTripStop.tripId;
+    this.stopId = plannedTripStop.stopId;
+
+    this.plannedArrivalTime = this.applyArrivalTimeToDate(date, plannedTripStop.plannedArrivalTime);
+
+    this.#hasRealtimeData = arrivalUpdate != null;
+    if (this.#hasRealtimeData) {
+      this.anticipatedArrivalTime = arrivalUpdate.arrivalTime;
+      this.delayInSeconds = arrivalUpdate.arrivalDelay;
+    }
+  }
+
+  applyArrivalTimeToDate(originalDate, arrivalTime) {
+    const date = new Date(originalDate.getTime());
+    const timeMsSinceMidnight = arrivalTime.toMilliseconds();
+
+    // Reset to midnight
+    date.setHours(0, 0, 0, 0);
+
+    // Add the arrival time
+    date.setTime(date.getTime() + timeMsSinceMidnight);
+
+    return date;
+  }
+
+  get timeliness() {
+    if (!this.#hasRealtimeData) return Timeliness.UNKNOWN;
+    if (this.delayInSeconds < 0) return Timeliness.EARLY;
+    if (this.delayInSeconds === 0) return Timeliness.ON_TIME;
+    if (this.delayInSeconds <= 300) return Timeliness.LATE;
+    return Timeliness.UNKNOWN;
+  }
+}
+
+export { Schedule, TripDefinition, PlannedStop, RouteDirection, PlannedTripStop, Arrival };
