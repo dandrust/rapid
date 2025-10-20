@@ -1,4 +1,3 @@
-// TODO: depedency direction is off here!
 import { Schedule, TripDefinition, RouteDirection, Arrival } from "./models/core.js";
 import { msSinceMidnight } from "./utils.js";
 import { GtfsStaticData } from "./gtfs_static_data.js";
