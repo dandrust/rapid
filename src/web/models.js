@@ -20,12 +20,14 @@ const TIMELINESS_LOOKUP = {
 };
 
 class ArrivalPresentation {
-  #hasRealtimeData = false;
+  hasRealtimeData = false;
 
   constructor(arrival, realtimeDataAvailable = false) {
     this.arrival = arrival;
 
-    this.#hasRealtimeData = arrivalUpdate != null;
+    this.hasRealtimeData = realtimeDataAvailable;
+
+    Object.freeze(this);
   }
 
   /**
@@ -33,7 +35,7 @@ class ArrivalPresentation {
    * @returns {string}
    */
   get arrivalTimeLabel() {
-    const arrivalTime = this.#hasRealtimeData ? this.arrival.anticipatedArrivalTime : this.arrival.plannedArrivalTime;
+    const arrivalTime = this.hasRealtimeData ? this.arrival.anticipatedArrivalTime : this.arrival.plannedArrivalTime;
     const now = new Date();
     const diffMs = arrivalTime - now;
     const diffMinutes = Math.round(diffMs / 60000);
@@ -53,17 +55,31 @@ class ArrivalPresentation {
    * @returns {string}
    */
   get timelinessLabel() {
-    const t = this.arrival.timeliness;
+    const label = TIMELINESS_LOOKUP[this.arrival.timeliness].label;
 
-    if (t == Timeliness.EARLY || t == Timeliness.LATE) {
-      return `${t.label} (${Math.abs(this.arrival.delayInSeconds / 60)} min)`;
+    switch (this.arrival.timeliness) {
+      case Timeliness.EARLY:
+      case Timeliness.LATE:
+        return `${label} (${Math.abs(this.arrival.delayInSeconds / 60)} min)`;
     }
-    
-    return t.label;
+
+    return label;
   }
 
   get timelinessClass() {
     return TIMELINESS_LOOKUP[this.arrival.timeliness].className;
+  }
+
+  get plannedArrivalTime() {
+    return this.arrival.plannedArrivalTime;
+  }
+
+  get anticipatedArrivalTime() {
+    return this.hasRealtimeData ? this.arrival.anticipatedArrivalTime : null;
+  }
+
+  get delayInSeconds() {
+    return this.hasRealtimeData ? this.arrival.delayInSeconds : null;
   }
 
   /**

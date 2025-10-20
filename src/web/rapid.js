@@ -3,6 +3,7 @@ import { fetchStaticGtfsZip, fetchRtGtfsTripUpdatePb } from './data_sources.js';
 import { retrieveFromCache, storeInCache } from './cache.js';
 import { Engine } from '../lib/engine.js';
 import GtfsRealtimeBindings from "gtfs-realtime-bindings";
+import { ArrivalPresentation } from './models.js';
 
 /**
  * Fetch stops.txt, trips.txt, stop_times.txt, routes.txt
@@ -74,7 +75,13 @@ class Rapid {
     const now = new Date(2025, 9, 16, 8, 0, 0); // Oct 16, 2025 08:00:00 AM
     const twoHours = 2 * 60 * 60 * 1000;
 
-    return this.#engine.getUpcomingArrivalsForStopByRouteDirection(stopId, now, twoHours);
+    const arrivalsByRouteDirection = this.#engine.getUpcomingArrivalsForStopByRouteDirection(stopId, now, twoHours);
+
+    for (const [routeDir, arrivals] of arrivalsByRouteDirection) {
+      arrivalsByRouteDirection.set(routeDir, arrivals.map((a) => new ArrivalPresentation(a)));
+    }
+
+    return arrivalsByRouteDirection;
   }
 
   // for debugging

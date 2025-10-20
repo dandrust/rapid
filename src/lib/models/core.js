@@ -59,7 +59,6 @@ class Schedule {
     return this.toString();
   }
 }
-
 class TripDefinition {
   #orderedStopTimes;
   #signature;
@@ -155,15 +154,6 @@ class PlannedStop {
   }
 }
 
-class PlannedTripStop {
-  constructor(plannedStop, tripId) {
-    this.plannedStop = plannedStop;
-    this.tripId = tripId;
-
-    Object.freeze(this);
-  }
-}
-
 class Arrival {
   tripId;                 // string
   stopId;                 // string
@@ -172,17 +162,19 @@ class Arrival {
   delayInSeconds;         // number | null
   #hasRealtimeData;       // boolean
 
-  constructor(date, plannedTripStop, arrivalUpdate) {
-    this.tripId = plannedTripStop.tripId;
-    this.stopId = plannedTripStop.stopId;
+  constructor(date, tripId, plannedStop, arrivalUpdate) {
+    this.tripId = tripId;
+    this.stopId = plannedStop.stopId;
 
-    this.plannedArrivalTime = this.applyArrivalTimeToDate(date, plannedTripStop.plannedArrivalTime);
+    this.plannedArrivalTime = this.applyArrivalTimeToDate(date, plannedStop.arrivalTime);
 
     this.#hasRealtimeData = arrivalUpdate != null;
     if (this.#hasRealtimeData) {
       this.anticipatedArrivalTime = arrivalUpdate.arrivalTime;
       this.delayInSeconds = arrivalUpdate.arrivalDelay;
     }
+
+    Object.freeze(this);
   }
 
   applyArrivalTimeToDate(originalDate, arrivalTime) {
@@ -207,4 +199,4 @@ class Arrival {
   }
 }
 
-export { Schedule, TripDefinition, PlannedStop, RouteDirection, PlannedTripStop, Arrival };
+export { Schedule, TripDefinition, PlannedStop, RouteDirection, Arrival };
