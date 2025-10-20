@@ -15,6 +15,8 @@ class GtfsStaticData {
     this.stopTimes = stopTimes;
     this.stops = stops;
     this.calendarDates = calendarDates;
+
+    Object.freeze(this);
   }
 
   #indexRoutesById() {
